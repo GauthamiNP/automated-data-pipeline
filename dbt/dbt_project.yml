@@ -1,0 +1,43 @@
+name: air_quality
+version: "1.0.0"
+config-version: 2
+profile: air_quality
+require-dbt-version: ">=1.10.0"
+
+model-paths: [models]
+seed-paths: [seeds]
+macro-paths: [macros]
+test-paths: [tests]
+
+models:
+  air_quality:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  air_quality:
+    +schema: reference
+    cities:
+      +column_types: {latitude: double precision, longitude: double precision}
+    stations:
+      +column_types: {station_id: integer}
+    pollutants:
+      +column_types: {max_plausible_ugm3: double precision}
+    aqi_breakpoints:
+      +column_types:
+        conc_low: double precision
+        conc_high: double precision
+        index_low: double precision
+        index_high: double precision
+    events:
+      +column_types: {event_date: date}
+
+flags:
+  send_anonymous_usage_stats: false

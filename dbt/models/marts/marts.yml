@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: dim_station
+    description: Stations with their city and state.
+    columns:
+      - name: station_id
+        data_tests: [unique, not_null]
+  - name: fct_station_day
+    description: AQI per station and day.
+    data_tests:
+      - unique_key:
+          arguments:
+            columns: [station_id, local_date]
+    columns:
+      - name: aqi
+        data_tests:
+          - not_null
+          - between:
+              arguments: {low: 0, high: 500}
+  - name: fct_city_day
+    description: AQI, main pollutant and weather per city and day. The main analytical table.
+    data_tests:
+      - unique_key:
+          arguments:
+            columns: [city_id, local_date]
+    columns:
+      - name: city_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('cities')
+                field: city_id
+      - name: category
+        data_tests:
+          - not_null
+      - name: boundary_layer_m
+        description: Mean mixing height. Low values trap pollution near the ground.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+  - name: agg_city_hour_profile
+    description: Mean PM2.5 by hour of the day.
+    data_tests:
+      - unique_key:
+          arguments:
+            columns: [city_id, hour_of_day]
+  - name: agg_city_weather_link
+    description: Correlation of daily PM2.5 with weather, per city.
+    columns:
+      - name: city_id
+        data_tests: [unique, not_null]
+      - name: r_boundary_layer
+        data_tests:
+          - between:
+              arguments: {low: -1, high: 1}
+  - name: fct_station_quality
+    description: How complete each station's data was, per day.
+    data_tests:
+      - unique_key:
+          arguments:
+            columns: [station_id, local_date]
+
+exposures:
+  - name: dashboard
+    type: dashboard
+    maturity: high
+    owner: {name: Gauthami N P}
+    depends_on:
+      - ref('fct_city_day')
+      - ref('agg_city_hour_profile')
+      - ref('agg_city_weather_link')
+      - ref('fct_station_quality')
+      - ref('int_readings_checked')

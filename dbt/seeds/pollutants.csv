@@ -1,0 +1,6 @@
+pollutant,label,max_plausible_ugm3
+pm25,PM2.5,1000
+pm10,PM10,2000
+no2,NO2,1000
+so2,SO2,2000
+o3,O3,1000

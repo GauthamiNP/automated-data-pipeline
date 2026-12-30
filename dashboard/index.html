@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air quality in twelve Indian cities</title>
+<meta name="description" content="Daily air quality for twelve Indian cities, collected, checked and published by an Airflow, dbt and PostgreSQL pipeline.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Air quality in twelve Indian cities</h1>
+    <p id="freshness" class="muted">Loading…</p>
+  </header>
+
+  <p id="problem" class="problem" role="alert" hidden></p>
+
+  <div id="content" hidden>
+    <div class="filters">
+      <label>City <select id="city"></select></label>
+      <fieldset id="range">
+        <legend>Days</legend>
+        <label><input type="radio" name="range" value="30"> Last 30</label>
+        <label><input type="radio" name="range" value="0" checked> All</label>
+      </fieldset>
+    </div>
+
+    <section>
+      <h2>Air quality index by day</h2>
+      <p class="muted">Each square is one city on one day. Colours run from good to severe, as in the key. Choose a row to see that city below.</p>
+      <div id="legend" class="legend"></div>
+      <div id="heatmap" class="plot scroll"></div>
+    </section>
+
+    <section>
+      <h2 id="trend-title"></h2>
+      <p class="muted" id="trend-note"></p>
+      <div id="trend" class="plot"></div>
+      <details>
+        <summary>Show as a table</summary>
+        <div class="scroll table-tall"><table id="days"></table></div>
+      </details>
+    </section>
+
+    <div class="pair">
+      <section>
+        <h2>Fine dust through the day</h2>
+        <p class="muted">Mean PM2.5 by hour in µg/m³, over the whole period.</p>
+        <div id="hours" class="plot"></div>
+        <details>
+          <summary>Show as a table</summary>
+          <div class="scroll table-tall"><table id="hours-table"></table></div>
+        </details>
+      </section>
+      <section>
+        <h2>Fine dust and trapped air</h2>
+        <p class="muted" id="scatter-note"></p>
+        <div id="scatter" class="plot"></div>
+      </section>
+    </div>
+
+    <h2 class="part">How the pipeline is doing</h2>
+    <dl id="tiles" class="tiles"></dl>
+
+    <section>
+      <h2>Recent runs</h2>
+      <div class="scroll"><table id="runs"></table></div>
+    </section>
+    <section>
+      <h2>Failures and what happened next</h2>
+      <p class="muted">Some of these were injected on purpose to test retries and recovery. Their messages say so.</p>
+      <div class="scroll"><table id="failures"></table></div>
+    </section>
+    <section>
+      <h2>Data completeness by station</h2>
+      <p class="muted">Share of the 96 PM2.5 readings a station can send each day that arrived and passed the checks.</p>
+      <div class="scroll"><table id="stations"></table></div>
+    </section>
+  </div>
+
+  <footer class="muted">
+    <p>Station readings come from India's Central and State Pollution Control Boards through the
+    <a href="https://openaq.org">OpenAQ</a> archive. Weather is from
+    <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0). The index follows the
+    Central Pollution Control Board's method without carbon monoxide, so it can differ from official figures.</p>
+    <p>Built by <a href="https://github.com/GauthamiNP">Gauthami N P</a> ·
+    <a href="https://github.com/GauthamiNP/automated-data-pipeline">Source code</a></p>
+  </footer>
+</main>
+<div id="tip" class="tip" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+version: 2
+
+models:
+  - name: int_readings_checked
+    description: Every reading with a reject reason, or null when it is usable.
+    columns:
+      - name: reject_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [negative, implausibly high, spike, stuck sensor, ozone at night]
+  - name: int_station_hour
+    description: Hourly means of usable readings.
+    data_tests:
+      - unique_key:
+          arguments:
+            columns: [station_id, pollutant, local_hour]
+    columns:
+      - name: value_ugm3
+        data_tests:
+          - not_null
+          - between:
+              arguments: {low: 0, high: 2000}
+  - name: int_station_day_pollutant
+    description: The concentration and AQI sub-index of each pollutant, per station and day.
+    data_tests:
+      - unique_key:
+          arguments:
+            columns: [station_id, pollutant, local_date]
+    columns:
+      - name: sub_index
+        data_tests:
+          - not_null
+          - between:
+              arguments: {low: 0, high: 500}
+      - name: hours
+        data_tests:
+          - between:
+              arguments: {low: 16, high: 24}
+
+unit_tests:
+  - name: bad_readings_are_labelled
+    model: int_readings_checked
+    overrides:
+      vars: {stuck_readings: 3}
+    given:
+      - input: ref('stg_air_quality')
+        rows:
+          - {station_id: 1, pollutant: pm25, measured_at: "2026-01-01 01:00+00", value_ugm3: 10}
+          - {station_id: 1, pollutant: pm25, measured_at: "2026-01-01 02:00+00", value_ugm3: -5}
+          - {station_id: 1, pollutant: pm25, measured_at: "2026-01-01 03:00+00", value_ugm3: 1001}
+          - {station_id: 1, pollutant: pm25, measured_at: "2026-01-01 04:00+00", value_ugm3: 7}
+          - {station_id: 1, pollutant: pm25, measured_at: "2026-01-01 05:00+00", value_ugm3: 7}
+          - {station_id: 1, pollutant: pm25, measured_at: "2026-01-01 06:00+00", value_ugm3: 7}
+          - {station_id: 2, pollutant: pm25, measured_at: "2026-01-01 07:00+00", value_ugm3: 7}
+          - {station_id: 2, pollutant: pm25, measured_at: "2026-01-01 08:00+00", value_ugm3: 8}
+          - {station_id: 2, pollutant: pm25, measured_at: "2026-01-01 09:00+00", value_ugm3: 400}
+          - {station_id: 3, pollutant: o3, measured_at: "2026-01-01 01:00+00", local_time: "2026-01-01 03:00", value_ugm3: 200}
+          - {station_id: 3, pollutant: o3, measured_at: "2026-01-01 02:00+00", local_time: "2026-01-01 14:00", value_ugm3: 40}
+          - {station_id: 4, pollutant: o3, measured_at: "2026-01-01 01:00+00", local_time: "2026-01-01 03:00", value_ugm3: 40}
+          - {station_id: 4, pollutant: o3, measured_at: "2026-01-01 02:00+00", local_time: "2026-01-01 14:00", value_ugm3: 200}
+      - input: ref('pollutants')
+    expect:
+      rows:
+        - {station_id: 1, measured_at: "2026-01-01 01:00+00", reject_reason: null}
+        - {station_id: 1, measured_at: "2026-01-01 02:00+00", reject_reason: negative}
+        - {station_id: 1, measured_at: "2026-01-01 03:00+00", reject_reason: implausibly high}
+        - {station_id: 1, measured_at: "2026-01-01 04:00+00", reject_reason: stuck sensor}
+        - {station_id: 1, measured_at: "2026-01-01 05:00+00", reject_reason: stuck sensor}
+        - {station_id: 1, measured_at: "2026-01-01 06:00+00", reject_reason: stuck sensor}
+        - {station_id: 2, measured_at: "2026-01-01 07:00+00", reject_reason: null}
+        - {station_id: 2, measured_at: "2026-01-01 08:00+00", reject_reason: null}
+        - {station_id: 2, measured_at: "2026-01-01 09:00+00", reject_reason: spike}
+        - {station_id: 3, measured_at: "2026-01-01 01:00+00", reject_reason: ozone at night}
+        - {station_id: 3, measured_at: "2026-01-01 02:00+00", reject_reason: ozone at night}
+        - {station_id: 4, measured_at: "2026-01-01 01:00+00", reject_reason: null}
+        - {station_id: 4, measured_at: "2026-01-01 02:00+00", reject_reason: null}
+
+  - name: sub_index_follows_cpcb_breakpoints
+    model: int_station_day_pollutant
+    overrides:
+      vars: {min_hours: 1}
+    given:
+      - input: ref('int_station_hour')
+        rows:
+          - {station_id: 1, pollutant: pm25, local_hour: "2026-01-01 00:00", value_ugm3: 45}
+          - {station_id: 2, pollutant: pm25, local_hour: "2026-01-01 00:00", value_ugm3: 60}
+          - {station_id: 3, pollutant: pm25, local_hour: "2026-01-01 00:00", value_ugm3: 185}
+          - {station_id: 4, pollutant: pm25, local_hour: "2026-01-01 00:00", value_ugm3: 900}
+          - {station_id: 5, pollutant: o3, local_hour: "2026-01-01 00:00", value_ugm3: 500}
+      - input: ref('aqi_breakpoints')
+    expect:
+      rows:
+        - {station_id: 1, sub_index: 75}
+        - {station_id: 2, sub_index: 100}
+        - {station_id: 3, sub_index: 350}
+        - {station_id: 4, sub_index: 500}

@@ -1,0 +1,64 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Data as the sources sent it, replaced one file or hour at a time.
+    tables:
+      - name: air_quality
+        description: OpenAQ archive readings. One row per sensor reading.
+        columns:
+          - name: unit
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["µg/m³", "ppb"]
+      - name: weather_hourly
+        description: Open-Meteo hourly weather per city, in UTC.
+  - name: ops
+    tables:
+      - name: file_log
+        description: One row per station and day with the state of its source file.
+
+models:
+  - name: stg_air_quality
+    description: Readings in µg/m³ and Indian time, one per station, pollutant and timestamp.
+    data_tests:
+      - unique_key:
+          arguments:
+            columns: [station_id, pollutant, measured_at]
+    columns:
+      - name: station_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stations')
+                field: station_id
+      - name: value_ugm3
+        data_tests: [not_null]
+  - name: stg_weather
+    description: Hourly weather keyed to the Indian hour.
+    data_tests:
+      - unique_key:
+          arguments:
+            columns: [city_id, local_hour]
+    columns:
+      - name: temperature_c
+        data_tests:
+          - between:
+              arguments: {low: -10, high: 55}
+      - name: relative_humidity_pct
+        data_tests:
+          - between:
+              arguments: {low: 0, high: 100}
+      - name: precipitation_mm
+        data_tests:
+          - between:
+              arguments: {low: 0, high: 300}
+      - name: wind_speed_ms
+        data_tests:
+          - between:
+              arguments: {low: 0, high: 75}
+      - name: boundary_layer_m
+        data_tests:
+          - between:
+              arguments: {low: 0, high: 6000}
