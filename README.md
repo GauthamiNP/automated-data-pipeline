@@ -1,5 +1,7 @@
 # Automated Data Pipeline
 
+[![CI](https://github.com/GauthamiNP/automated-data-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/GauthamiNP/automated-data-pipeline/actions/workflows/ci.yml) [![Publish dashboard](https://github.com/GauthamiNP/automated-data-pipeline/actions/workflows/pages.yml/badge.svg)](https://github.com/GauthamiNP/automated-data-pipeline/actions/workflows/pages.yml)
+
 A daily pipeline that collects air quality and weather data for twelve Indian cities, checks it, models it and publishes a dashboard. It runs on Airflow, dbt and PostgreSQL, and starts with one Docker Compose command.
 
 **[Open the dashboard](https://gauthaminp.github.io/automated-data-pipeline/)**

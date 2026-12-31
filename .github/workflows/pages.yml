@@ -17,8 +17,6 @@ concurrency:
 
 jobs:
   deploy:
-    # Skip quietly until Pages is switched on in the repository settings.
-    if: github.event_name == 'workflow_dispatch' || github.event.repository.has_pages
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
