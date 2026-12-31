@@ -13,7 +13,7 @@ from pipeline.errors import QualityGateError
 from pipeline.faults import Fault
 
 MIN_COVERAGE = 0.75
-ARCHIVE_LAG_DAYS = 3
+ARCHIVE_LAG_DAYS = 4
 LOOKBACK_DAYS = 7
 FIRST_RUN_DAYS = 85  # Open-Meteo's free forecast API reaches back about 90 days
 
@@ -157,7 +157,7 @@ def export_dashboard(settings: Settings, run_id: str, *, attempt: int = 1) -> No
 def default_window(settings: Settings, today: date) -> tuple[date, date]:
     """The first run fills the dashboard's history. Later runs re-check the last week.
 
-    The archive publishes a day about three days late, and sometimes later still, so a
+    The archive publishes a day three to four days late, and sometimes later still, so a
     week's overlap picks up stragglers. Unchanged files cost one 304 response each.
     """
     with warehouse.connect(settings.warehouse_dsn) as conn:

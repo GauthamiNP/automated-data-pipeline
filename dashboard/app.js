@@ -209,6 +209,9 @@ function start(data, live) {
     // A missing day breaks the line instead of being drawn over.
     const path = points.map((p, i) => (p.d ? `${points[i - 1]?.d ? "L" : "M"}${x(p.i)},${y(p.d.aqi)}` : "")).join("");
     shape(svg, "path", { d: path, fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+    // A day between two gaps has no line to sit on, so it gets a dot.
+    points.filter((p, i) => p.d && !points[i - 1]?.d && !points[i + 1]?.d).forEach((p) =>
+      shape(svg, "circle", { cx: x(p.i), cy: y(p.d.aqi), r: 2.5, fill: "var(--series)" }));
     const guide = shape(svg, "line", { y1: top, y2: height - bottom, stroke: "var(--axis)", visibility: "hidden" });
     const dot = shape(svg, "circle", { r: 5, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
     const clear = () => [guide, dot].forEach((n) => n.setAttribute("visibility", "hidden"));

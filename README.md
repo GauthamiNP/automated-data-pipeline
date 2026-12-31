@@ -19,7 +19,7 @@ flowchart LR
 
 | Step | What it does |
 | --- | --- |
-| `plan_window` | Picks the days to process: 85 on the first run, then the last 7, because the archive publishes about three days late and some files come later |
+| `plan_window` | Picks the days to process: 85 on the first run, then the last 7, because the archive publishes three to four days late and some files come later |
 | `ingest_air_quality` | One task per station. Loads a gzipped CSV per day, and skips files whose ETag has not changed |
 | `ingest_weather` | One task per city. Upserts hourly weather |
 | `check_coverage` | Stops the run if less than 75% of the station days arrived |
@@ -58,6 +58,7 @@ What makes this safe:
 - **Retries resume.** Every finished day is committed, so a retry skips straight to the one that failed.
 - **Errors are sorted.** Timeouts, 429s and 5xx responses are retried. Bad requests and changed schemas are not.
 - **Nothing bad is published.** If the coverage check or a dbt test fails, the previous dashboard stays up.
+- **A killed scheduler is survivable.** Tested by killing it mid-load: Airflow notices the silent tasks after about five minutes, reruns them and finishes the run with no duplicate rows.
 - **Every attempt is recorded** in `ops.task_attempts`, which feeds the run history on the dashboard.
 
 ## What the data checks found
@@ -68,7 +69,7 @@ The dbt project has 33 data tests and 2 unit tests. Readings that fail a check a
 - **Ozone at night.** Sunlight makes ozone, so it should peak after noon. One Chennai station peaked at 6 am for 39 days and would have put the city at "Very poor".
 - **Stuck sensors.** Some sensors repeat one value for six hours or more.
 - **Spikes.** One station jumped from 28 to 800 µg/m³ and stayed there for hours.
-- **Missing days.** The archive has no files for any station from 24 to 26 October 2026. The dashboard leaves gaps instead of filling them.
+- **Missing days.** The archive has no files for any station from 24 to 26 October 2026, and on seven other days no city has the 16 hours the index needs. The dashboard leaves gaps instead of filling them.
 
 ## The tables
 

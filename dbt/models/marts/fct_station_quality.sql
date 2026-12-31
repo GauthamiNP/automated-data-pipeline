@@ -18,3 +18,7 @@ select
     least(coalesce(d.good_readings, 0) / 96.0, 1) as completeness
 from {{ source('ops', 'file_log') }} as f
 left join days as d on d.station_id = f.station_id and d.local_date = f.file_date
+-- Days after the newest file are not missing, they have not been published yet.
+where f.file_date <= (
+    select max(file_date) from {{ source('ops', 'file_log') }} where status = 'loaded'
+)
